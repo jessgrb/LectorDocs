@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// En GitHub Actions cada compilación sube el número de versión automáticamente.
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'com.lectordocs.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.lectordocs.app"
+        minSdk 24
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            // Si configuras los secretos KEYSTORE_* en GitHub se usan; si no, la llave incluida en el repo.
+            def ksFile = System.getenv("KEYSTORE_FILE")
+            storeFile ksFile ? file(ksFile) : file("lector.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "lectordocs"
+            keyAlias System.getenv("KEY_ALIAS") ?: "lector"
+            keyPassword System.getenv("KEY_PASSWORD") ?: (System.getenv("KEYSTORE_PASSWORD") ?: "lectordocs")
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
